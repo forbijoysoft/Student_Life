@@ -1,5 +1,6 @@
 ﻿import "@fontsource-variable/inter";
 import Reader from "./reader";
+import Drive from "./Drive";
 document.addEventListener("keydown", (e) => {
   if (e.key === "/" && !["INPUT", "TEXTAREA"].includes(e.target.tagName)) {
     e.preventDefault();
@@ -272,6 +273,15 @@ function App({ initial, resume }) {
           </button>
         ))}
         <footer>
+          <Drive
+            data={data}
+            current={current}
+            replace={(items) => {
+              commit(items);
+              P(nav[0]);
+              Q("");
+            }}
+          />
           <button onClick={() => M({ type: "Settings" })}>
             <Settings />
             Settings
@@ -570,8 +580,8 @@ function App({ initial, resume }) {
                       your device.
                     </p>
                     <p>
-                      Files live in this browser on this device. Clearing site
-                      data removes them. Back up regularly.
+                      Files are saved in this browser. Connect Google Drive in
+                      the sidebar for cloud backup, or export a ZIP.
                     </p>
                     <button
                       type="button"

@@ -1,4 +1,38 @@
 @import "./layout.css";
+.drive {
+  border: none;
+  border-radius: 16px;
+  max-width: min(500px, 92vw);
+  padding: 24px;
+  color: #262830;
+  line-height: 1.55;
+}
+.drive::backdrop {
+  background: #12172980;
+}
+.drive p {
+  margin: 12px 0;
+}
+.drive code {
+  overflow-wrap: anywhere;
+}
+.drive input {
+  border: 1px solid #ccc;
+  padding: 12px;
+  border-radius: 8px;
+  margin-top: 12px;
+}
+.drive button {
+  display: inline-flex;
+  width: auto;
+  margin-right: 8px;
+}
+.drive button:disabled {
+  opacity: 0.5;
+}
+.drive button.primary {
+  color: white;
+}
 .slides {
   display: flex;
   flex-direction: column;

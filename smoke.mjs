@@ -1,4 +1,5 @@
 import { preview } from "vite";
+import {testDrive} from "./drive-test.mjs";
 import { excerpts, streamAnswer } from "./tutor.js";
 import PowerPoint from "pptxgenjs";
 import { chromium } from "playwright";
@@ -188,6 +189,8 @@ try {
   await p.setViewportSize({ width: 390, height: 844 });
   assert(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
   console.log("Smoke tests passed");
+  await testDrive(browser);
+  console.log("Drive tests passed");
 } finally {
   await browser.close();
   await server.close();
