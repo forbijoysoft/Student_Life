@@ -114,6 +114,35 @@ try {
   await p.locator(".prompt input").fill("Test");
   await p.getByLabel("Send question").click();
   await p.locator(".assistant").filter({ hasText: "Test answer" }).waitFor();
+  await p.getByLabel("Tutor model").selectOption("online");
+  await p.route("https://openrouter.ai/auth?*", (route) => {
+    const url = new URL(route.request().url());
+    assert.equal(url.searchParams.get("code_challenge_method"), "S256");
+    return route.fulfill({
+      status: 302,
+      headers: {
+        location: url.searchParams.get("callback_url") + "?code=mock",
+      },
+    });
+  });
+  await p.route("https://openrouter.ai/api/v1/auth/keys", (route) =>
+    route.fulfill({ json: { key: "mock" } }),
+  );
+  await p.route("https://openrouter.ai/api/v1/chat/completions", (route) => {
+    const payload = route.request().postDataJSON();
+    assert.equal(payload.model, "openrouter/free");
+    assert(payload.messages[0].content.includes("Sample text"));
+    assert(!payload.messages[0].content.includes("Test answer"));
+    return route.fulfill({
+      contentType: "text/event-stream",
+      body: 'data: {"choices":[{"delta":{"content":"Online reply"}}]}\n\ndata: [DONE]\n\n',
+    });
+  });
+  await click("Connect OpenRouter");
+  await p.getByText("Disconnect OpenRouter").waitFor();
+  await p.locator(".prompt input").fill("Explain");
+  await p.getByLabel("Send question").click();
+  await p.locator(".assistant").filter({ hasText: "Online reply" }).waitFor();
   await click("My library");
   await p.setInputFiles("input[type=file]", {
     name: "lecture.pdf",

@@ -1,6 +1,7 @@
 ﻿import React, { useEffect, useState } from "react";
 import { excerpts, streamAnswer } from "./tutor";
 import Slides from "./Slides";
+import { connect, onlineAnswer } from "./online";
 import { ArrowLeft, Download, Sparkles, Send } from "lucide-react";
 let engine,
   locked = false;
@@ -53,7 +54,8 @@ export default function Reader({
   const active = React.useRef(false);
   function stop() {
     cancel.current = true;
-    if (!session.current) engine?.interruptGenerate();
+    if (request.current) request.current.abort();
+    else if (!session.current) engine?.interruptGenerate();
     S("");
   }
   useEffect(
@@ -63,7 +65,12 @@ export default function Reader({
     [],
   );
   let history = x.chat || [];
-  const [mode, choose] = useState(localStorage.getItem("tutorMode") || "auto");
+  const [mode, choose] = useState(
+    localStorage.getItem("tutorMode") || "online",
+  );
+  const online = mode === "online";
+  const request = React.useRef(null);
+  const [connected, setConnected] = useState(!!sessionStorage.onlineKey);
   const [nano, availability] = useState("unavailable");
   const [review, edit] = useState("");
   const [copied, mark] = useState("");
@@ -90,6 +97,46 @@ export default function Reader({
       excerpts(x.body, q) +
       "\n\nQuestion: " +
       q;
+    if (online) {
+      if (!sessionStorage.onlineKey)
+        return S("Connect OpenRouter before sending.");
+      const controller = new AbortController();
+      request.current = controller;
+      active.current = true;
+      setSent(q);
+      P(true);
+      S("Waiting for a free model…");
+      try {
+        const content = await onlineAnswer(
+          prompt,
+          controller.signal,
+          (value) => {
+            setDraft(value);
+            S("");
+          },
+        );
+        if (!controller.signal.aborted) {
+          patch(x.id, {
+            chat: [
+              ...history,
+              { role: "user", content: q },
+              { role: "assistant", content },
+            ],
+          });
+          Q("");
+          S("");
+        }
+      } catch (e) {
+        if (!controller.signal.aborted) S(e.message);
+      } finally {
+        active.current = false;
+        request.current = null;
+        setConnected(!!sessionStorage.onlineKey);
+        P(false);
+        setDraft("");
+      }
+      return;
+    }
     if (web) {
       Q(q);
       S("");
@@ -334,6 +381,7 @@ export default function Reader({
                 edit("");
               }}
             >
+              <option value="online">Online · Free</option>
               <option value="auto">
                 Auto · {nano === "available" ? "Nano" : "Local"}
               </option>
@@ -357,7 +405,11 @@ export default function Reader({
                   [Lightbulb, "Explain the key concepts"],
                   [ListChecks, "Quiz me on this topic"],
                 ].map(([Icon, s]) => (
-                  <button key={s} disabled={pending} onClick={() => ask(s)}>
+                  <button
+                    key={s}
+                    disabled={pending}
+                    onClick={() => (online ? Q(s) : ask(s))}
+                  >
                     <Icon />
                     {s}
                     <ChevronRight />
@@ -424,7 +476,25 @@ export default function Reader({
             {status && <p role="status">{status}</p>}
           </div>
           <div className="composer">
-            {web ? (
+            {online ? (
+              <>
+                <p>
+                  Send shares your question and selected text with OpenRouter
+                  and its free model provider. Sign-in lasts for this tab.
+                </p>
+                <button
+                  disabled={pending}
+                  onClick={() => {
+                    if (connected) {
+                      sessionStorage.removeItem("onlineKey");
+                      setConnected(false);
+                    } else connect(x.id);
+                  }}
+                >
+                  {connected ? "Disconnect OpenRouter" : "Connect OpenRouter"}
+                </button>
+              </>
+            ) : web ? (
               <p>Prepare a prompt for Gemini. Nothing is sent automatically.</p>
             ) : native ? (
               <p>
@@ -457,8 +527,8 @@ export default function Reader({
                   aria-label={pending ? "Stop response" : "Send question"}
                   disabled={
                     pending
-                      ? !(native ? session.current : engine)
-                      : !question.trim()
+                      ? !online && !(native ? session.current : engine)
+                      : !question.trim() || (online && !connected)
                   }
                   onClick={
                     pending

@@ -23,4 +23,4 @@ IndexedDB stores materials and chat per browser profile and origin. Each deploym
 
 PDF viewing uses the browser viewer. Open PDF launches the original in a new tab. PPT and PPTX files appear as static slides with navigation and zoom. Fonts, animations, and complex layouts may differ from PowerPoint. Use Original to download the untouched file for desktop viewing. AI reads extracted text only. Scans require external OCR.
 
-The first AI question downloads Qwen3 1.7B via WebLLM. Use a WebGPU-capable browser with enough GPU memory and a reliable connection. The tutor uses up to four selected excerpts and recent messages. It can miss material or make mistakes. Check answers against your sources.
+Online mode uses OpenRouter's free model router. Connect OpenRouter in the tutor panel. The authentication key stays in session storage. Disconnect removes the local key. Revoke issued keys in OpenRouter account settings. Sending a question shares it and selected text with OpenRouter and a model provider. Free model availability and limits vary. Local AI remains available using WebGPU with a model download.

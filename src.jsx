@@ -6,9 +6,10 @@ document.addEventListener("keydown", (e) => {
     document.querySelector("header input")?.focus();
   }
 });
-get("library").then((initial) =>
+import { callback } from "./online";
+Promise.all([get("library"), callback()]).then(([initial, resume]) =>
   createRoot(document.querySelector("#root")).render(
-    <App initial={initial || demo} />,
+    <App initial={initial || demo} resume={resume} />,
   ),
 );
 import React, { useState as state, useRef, useEffect } from "react";
@@ -94,9 +95,9 @@ function save(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 const nav = ["My library", "Recent", "Starred", "Trash"];
-function App({ initial }) {
+function App({ initial, resume }) {
   const [data, update] = state(initial),
-    [page, P] = state(nav[0]),
+    [page, P] = state(initial.some((x) => x.id === resume) ? resume : nav[0]),
     [q, Q] = state(""),
     [modal, M] = state(null),
     [side, S] = state(false),
@@ -564,8 +565,9 @@ function App({ initial }) {
                 {t === "Settings" ? (
                   <>
                     <p>
-                      AI runs locally using WebGPU. The first question downloads
-                      the model.
+                      Online mode sends your question and selected excerpts to
+                      OpenRouter and a free model provider. Local AI runs on
+                      your device.
                     </p>
                     <p>
                       Files live in this browser on this device. Clearing site
